@@ -47,5 +47,5 @@ if ((int)$order['status'] === 0 && $token !== '') {
         }
     }
 }
-header('Location: /query.php?orderno=' . urlencode($orderno) . (empty($msg) ? '' : '&errmsg=' . urlencode($msg)));
+header('Location: /success.php?orderno=' . urlencode($orderno) . (empty($msg) ? '' : '&errmsg=' . urlencode($msg)));
 exit;
