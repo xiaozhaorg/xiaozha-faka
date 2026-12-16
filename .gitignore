@@ -1,0 +1,17 @@
+# 本地配置与上传
+config.local.php
+uploads/*
+!uploads/.gitkeep
+*.log
+
+# 本地发布辅助脚本（勿提交）
+gh-publish.sh
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 安装后应删除的安装入口（开发期保留在仓库，部署后手动删）
+# install.php
