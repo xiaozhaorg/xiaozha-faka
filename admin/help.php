@@ -214,6 +214,7 @@ $base = site_url();
 <li>保存后状态选「启用」，前台会展示支付宝付款二维码，买家扫码付款后自动发货。</li>
 </ol>
 <div class="help-note">私钥 / 公钥可直接粘贴带 <code>-----BEGIN-----</code> 的 PEM 全文，也可只贴中间的 base64 内容，系统都兼容。回调验签与金额校验已内置，请勿关闭。</div>
+<div class="help-note">建单报错自助排查：<code>ACQ.ACCESS_FORBIDDEN</code> 表示 AppID 未签约「当面付」或未添加接口权限，需到开放平台开通；<code>isv.invalid-signature</code> 表示应用私钥与上传的应用公钥不是一对，请重新生成并上传。</div>
 
 <h3 id="p-wxpay">② 微信官方（Native）· 自动发货</h3>
 <p><span class="help-tag auto">自动发货</span> 使用微信支付 V3 版 Native 支付，需要商户号。</p>

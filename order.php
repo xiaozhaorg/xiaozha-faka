@@ -93,16 +93,21 @@ function renderOfficial(area,orderno,p){
   area.innerHTML=html;area.hidden=false;
   try{new QRCode(document.getElementById('officialQr'),{text:p.qr,width:220,height:220,colorDark:'#1f2437',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});}
   catch(e){document.getElementById('officialQr').textContent='二维码生成失败：'+e.message;return;}
+  function showCards(cards){
+    clearInterval(timer);
+    document.getElementById('ofChk').innerHTML='<span style="color:var(--ok)">支付成功，卡密已发出</span>';
+    var h='<div class="card-result"><div class="card-result-title">您的卡密</div><div class="card-result-body">'+String(cards||'').split("\n").filter(Boolean).map(esc).join('<br>')+'</div></div>';
+    document.getElementById('ofChk').insertAdjacentHTML('afterend',h);
+  }
   var timer=setInterval(function(){
-    fetch('/api.php?act=query&orderno='+encodeURIComponent(orderno)).then(r=>r.json()).then(function(q){
-      if(q.ok&&q.order&&q.order.status===2){
-        clearInterval(timer);
-        document.getElementById('ofChk').innerHTML='<span style="color:var(--ok)">支付成功，卡密已发出</span>';
-        var h='<div class="card-result"><div class="card-result-title">您的卡密</div><div class="card-result-body">'+String(q.order.cards||'').split("\n").filter(Boolean).map(esc).join('<br>')+'</div></div>';
-        document.getElementById('ofChk').insertAdjacentHTML('afterend',h);
-      }
+    fetch('/api.php?act=checkpay&orderno='+encodeURIComponent(orderno)).then(r=>r.json()).then(function(q){
+      if(q.ok&&q.paid&&q.status===2){ showCards(q.cards); }
     }).catch(function(){});
   },3000);
+  // 首屏立即查一次，缩短等待
+  fetch('/api.php?act=checkpay&orderno='+encodeURIComponent(orderno)).then(r=>r.json()).then(function(q){
+    if(q.ok&&q.paid&&q.status===2){ showCards(q.cards); }
+  }).catch(function(){});
 }
 function renderQrcode(area,orderno,p){
   var html='<div class="qrcode-pay"><h3>'+esc(p.typeName)+'扫码付款</h3>'+

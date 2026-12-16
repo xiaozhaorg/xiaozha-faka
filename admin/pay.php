@@ -125,7 +125,7 @@ else { $ct = array_filter(array_map('trim', explode(',', $c['types'] ?: 'alipay'
 <div class="field"><label>环境</label><select name="e_sandbox" id="e_sandbox"><option value="0">生产（真实收款）</option><option value="1">沙箱（测试）</option></select></div></div>
 <div class="field"><label>应用私钥（RSA2，可含或不含 PEM 头）</label><textarea name="e_private_key" id="e_private_key" rows="4" placeholder="MIIEvQIBADANBg..."></textarea></div>
 <div class="field"><label>支付宝公钥（用于验签回调）</label><textarea name="e_public_key" id="e_public_key" rows="4" placeholder="MIIBIjANBgkqhkiG..."></textarea></div>
-<p class="tip-box">签约「当面付」后在开放平台获取应用私钥与支付宝公钥。回调地址填 <code><?= h(site_url()) ?>/notify_alipay.php</code>。到账后自动发货。</p>
+<p class="tip-box">签约「当面付」后在开放平台获取应用私钥与支付宝公钥。回调地址填 <code><?= h(site_url()) ?>/notify_alipay.php</code>。到账后自动发货。若建单报 <code>ACQ.ACCESS_FORBIDDEN</code>，说明该 AppID 尚未签约「当面付」产品或未添加该接口权限，需到<a href="https://open.alipay.com/" target="_blank" rel="noopener">支付宝开放平台</a>开通；报 <code>isv.invalid-signature</code> 则检查应用私钥是否与上传的应用公钥配对。</p>
 </div>
 
 <div class="mode-box" data-mode="wxpay" hidden>
@@ -167,8 +167,8 @@ else { $ct = array_filter(array_map('trim', explode(',', $c['types'] ?: 'alipay'
 <div class="form-row"><div class="field"><label>网络</label><select name="network" id="f_network"><option value="TRC20">TRC20（波场 · 手续费低，推荐）</option><option value="ERC20">ERC20（以太坊 · 需 Etherscan API Key）</option></select></div>
 <div class="field"><label>汇率（1 USDT = ? 元）</label><input type="number" step="0.0001" name="rate" id="f_rate_usdt" placeholder="7.2000"></div></div>
 <div class="field"><label>USDT 收款地址 <span id="addrNetTip">(TRC20)</span></label><input type="text" name="address" id="f_address" placeholder="T开头的TRC20地址"></div>
-<div class="field" id="ethKeyField" hidden><label>Etherscan API Key</label><input type="text" name="e_eth_apikey" id="e_eth_apikey" placeholder="在 etherscan.io 注册后于 My API Keys 获取">
-<small>ERC20 到账检测走 Etherscan V2 接口，必须填写有效 API Key。免费账号即可。</small></div>
+<div class="field" id="ethKeyField" hidden><label>Etherscan API Key <a href="https://etherscan.io/myapikey" target="_blank" rel="noopener" style="font-size:12px;font-weight:400;color:var(--primary,#4f8cff);margin-left:6px">前往申请 ↗</a></label><input type="text" name="e_eth_apikey" id="e_eth_apikey" placeholder="在 etherscan.io 注册后于 My API Keys 获取">
+<small>ERC20 到账检测走 Etherscan V2 接口，必须填写有效 API Key。免费账号即可。<a href="https://etherscan.io/myapikey" target="_blank" rel="noopener">点此打开 Etherscan 申请页（注册后 → My API Keys → 复制 Key）</a></small></div>
 <p class="tip-box">买家按「订单金额÷汇率 + 唯一尾数」精确转账。TRC20 用 TronGrid、ERC20 用 Etherscan 检测入账，金额完全一致才自动发货。两条网络的地址不通用，转错链无法到账。</p>
 </div>
 

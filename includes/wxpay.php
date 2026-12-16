@@ -120,6 +120,29 @@ function wxpay_verify_notify($cfg, $headers, $body) {
     return openssl_verify($msg, base64_decode($sign), $key, OPENSSL_ALGO_SHA256) === 1;
 }
 
+// 主动查单：回调失败/未到达时兜底。查已支付订单走 /v3/pay/transactions/out-trade-no/{no}
+// 返回 [是否成功, 微信支付订单号]
+function wxpay_query_order($ch, $order) {
+    $cfg = wxpay_cfg($ch);
+    if ($cfg['mchid'] === '' || $cfg['private_key'] === '' || $cfg['serial_no'] === '') return [false, ''];
+    $url = '/v3/pay/transactions/out-trade-no/' . rawurlencode($order['orderno']) . '?mchid=' . rawurlencode($cfg['mchid']);
+    [$ok, $auth] = wxpay_auth_header($cfg, 'GET', $url, '');
+    if (!$ok) return [false, ''];
+    $c = curl_init('https://api.mch.weixin.qq.com' . $url);
+    curl_setopt_array($c, [
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20,
+        CURLOPT_HTTPHEADER => ['Accept: application/json', 'User-Agent: faka/1.0', 'Authorization: ' . $auth],
+    ]);
+    $r = curl_exec($c); $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE); curl_close($c);
+    if (!$r || $code !== 200) return [false, ''];
+    $j = json_decode($r, true);
+    if (!is_array($j) || ($j['trade_state'] ?? '') !== 'SUCCESS') return [false, ''];
+    $paid = (int)($j['amount']['total'] ?? 0);
+    $expect = (int)round((float)$order['money'] * 100);
+    if ($paid !== $expect) return [false, ''];
+    return [true, $j['transaction_id'] ?? ''];
+}
+
 // 回调资源解密：AEAD_AES_256_GCM，ciphertext 末 16 位为 auth tag
 function wxpay_decrypt_resource($cfg, $resource) {
     $key = $cfg['api_v3_key'] ?? '';

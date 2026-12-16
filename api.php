@@ -149,6 +149,37 @@ if ($act === 'checkusdt') {
     json_out(['ok'=>true, 'paid'=>false, 'status'=>0]);
 }
 
+// 官方支付（微信/支付宝）前端轮询：本地未发货则主动向官方查单，确认到账即发货
+// 解决回调验签失败/未到达时订单一直停在待支付、前端二维码不跳转的问题
+if ($act === 'checkpay') {
+    $orderno = trim($_GET['orderno'] ?? '');
+    $order = one('SELECT * FROM ' . T('order') . ' WHERE orderno=?', [$orderno]);
+    if (!$order) fail('订单不存在');
+    if ((int)$order['status'] === 2) {
+        json_out(['ok'=>true, 'paid'=>true, 'status'=>2, 'cards'=>$order['cards']]);
+    }
+    if ((int)$order['status'] !== 0) {
+        json_out(['ok'=>true, 'paid'=>false, 'status'=>(int)$order['status']]);
+    }
+    $ch = pay_channel($order['paycode']);
+    if (!$ch) json_out(['ok'=>true, 'paid'=>false, 'status'=>0]);
+    $mode = channel_mode($ch);
+    $paid = false; $tradeno = '';
+    if ($mode === 'wxpay') {
+        require __DIR__ . '/includes/wxpay.php';
+        [$paid, $tradeno] = wxpay_query_order($ch, $order);
+    } elseif ($mode === 'alipay') {
+        require __DIR__ . '/includes/alipay.php';
+        [$paid, $tradeno] = alipay_query_order($ch, $order);
+    }
+    if ($paid) {
+        $r = deliver_order($orderno, $tradeno);
+        json_out(['ok'=>true, 'paid'=>true, 'status'=>2,
+                  'cards'=>($r['ok'] ?? false) ? $r['cards'] : '', 'msg'=>$r['msg'] ?? '']);
+    }
+    json_out(['ok'=>true, 'paid'=>false, 'status'=>0]);
+}
+
 if ($act === 'query') {
     // key 支持订单号 / 邮箱 / 联系方式 / 下单输入项；orderno 为旧参数保留兼容
     $key = trim($_GET['key'] ?? '');

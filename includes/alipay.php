@@ -41,11 +41,12 @@ function alipay_load_key($key, $type) {
 }
 
 // 支付宝签名/验签统一串：参数按 key 升序拼 k=v&...（不做 urlencode）
+// 注意：sign_type 必须参与签名（支付宝网关验签串包含 sign_type），只排除 sign 与空值
 function alipay_sign_string(array $params) {
     ksort($params);
     $parts = [];
     foreach ($params as $k => $v) {
-        if ($v === '' || $v === null || $k === 'sign' || $k === 'sign_type') continue;
+        if ($v === '' || $v === null || $k === 'sign') continue;
         $parts[] = $k . '=' . $v;
     }
     return implode('&', $parts);
@@ -103,7 +104,45 @@ function alipay_create_qr($ch, $order) {
     $j = json_decode($r, true);
     $resp = $j['alipay_trade_precreate_response'] ?? [];
     if (empty($resp['qr_code'])) {
-        return [false, '支付宝建单失败：' . ($resp['msg'] ?? $resp['sub_msg'] ?? substr($r, 0, 200))];
+        // 优先展示 sub_msg（真正原因），再附 sub_code，便于定位签约/权限问题
+        $reason = $resp['sub_msg'] ?? $resp['msg'] ?? substr($r, 0, 200);
+        $code = $resp['sub_code'] ?? $resp['code'] ?? '';
+        return [false, '支付宝建单失败' . ($code ? '(' . $code . ')' : '') . '：' . $reason];
     }
     return [true, ['qr' => $resp['qr_code'], 'out_trade_no' => $order['orderno']]];
+}
+
+// 主动查单：回调失败/未到达时兜底，确认已付款则发货
+// 返回 [是否成功, 支付宝交易号]
+function alipay_query_order($ch, $order) {
+    $cfg = alipay_cfg($ch);
+    if ($cfg['app_id'] === '' || $cfg['private_key'] === '') return [false, ''];
+    $params = [
+        'app_id' => $cfg['app_id'],
+        'method' => 'alipay.trade.query',
+        'format' => 'JSON',
+        'charset' => 'utf-8',
+        'sign_type' => 'RSA2',
+        'timestamp' => date('Y-m-d H:i:s'),
+        'version' => '1.0',
+        'biz_content' => json_encode(['out_trade_no' => $order['orderno']], JSON_UNESCAPED_UNICODE),
+    ];
+    [$ok, $sign] = alipay_sign($params, $cfg['private_key']);
+    if (!$ok) return [false, ''];
+    $params['sign'] = $sign;
+    $c = curl_init(alipay_gateway($cfg));
+    curl_setopt_array($c, [
+        CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded;charset=utf-8'],
+        CURLOPT_POSTFIELDS => http_build_query($params),
+    ]);
+    $r = curl_exec($c); curl_close($c);
+    if (!$r) return [false, ''];
+    $j = json_decode($r, true);
+    $resp = $j['alipay_trade_query_response'] ?? [];
+    $st = strtoupper($resp['trade_status'] ?? '');
+    if ($st !== 'TRADE_SUCCESS' && $st !== 'TRADE_FINISHED') return [false, ''];
+    $paid = isset($resp['total_amount']) ? (float)$resp['total_amount'] : 0;
+    if ($paid <= 0 || abs($paid - (float)$order['money']) > 0.01) return [false, ''];
+    return [true, $resp['trade_no'] ?? ''];
 }
