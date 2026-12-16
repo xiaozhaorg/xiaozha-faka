@@ -247,17 +247,19 @@ $base = site_url();
 </ol>
 <div class="help-note warn">务必确认到账后再发货！此模式系统无法自动识别付款，全靠人工核对。<code>uploads/</code> 目录需可写才能上传图片。</div>
 
-<h3 id="p-usdt">⑤ USDT（原生 TRC20）· 自动发货</h3>
-<p><span class="help-tag auto">自动发货</span> 不依赖任何第三方，直接检测链上到账，个人可用。</p>
+<h3 id="p-usdt">⑤ USDT（原生 TRC20 / ERC20）· 自动发货</h3>
+<p><span class="help-tag auto">自动发货</span> 不依赖支付平台，直接检测链上到账，个人可用。支持 <strong>TRC20（波场）</strong>与 <strong>ERC20（以太坊）</strong>两条网络，可按需要各建一个渠道。</p>
 <ol>
-<li>填入你的 <strong>TRC20 收款地址</strong>（<code>T</code> 开头），网络保持 <code>TRC20</code>。</li>
+<li><strong>选择网络</strong>：<code>TRC20</code> 手续费低、到账快（推荐）；<code>ERC20</code>  gas 费较高但以太坊生态通用。</li>
+<li>填入对应网络的<strong>收款地址</strong>：TRC20 为 <code>T</code> 开头；ERC20 为 <code>0x</code> 开头的 42 位地址。<strong>两条网络地址不通用</strong></li>
+<li>若选 ERC20，需额外填 <strong>Etherscan API Key</strong>：到 <a href="https://etherscan.io" target="_blank" rel="noopener">etherscan.io</a> 注册账号 → 个人中心「My API Keys」创建并复制，免费额度足够发卡使用。TRC20 走 TronGrid 公开接口，无需 Key。</li>
 <li>填<strong>汇率</strong>：1 USDT 等于多少人民币，如 <code>7.2000</code>。汇率建议每日更新，避免偏差。</li>
-<li>保存并启用。前台会显示应付 USDT 数量与收款地址。</li>
+<li>保存并启用。前台会显示应付 USDT 数量、收款地址与网络名称。</li>
 <li>配置服务器定时任务（宝塔面板 → 计划任务 → 添加 Shell 脚本），每分钟检测一次到账：</li>
 </ol>
 <pre><code>* * * * * /usr/bin/php /www/wwwroot/faka/cron_usdt.php >> /www/wwwroot/faka/usdt_cron.log 2>&1</code></pre>
-<p>买家需按页面显示的<strong>精确金额</strong>转账：应付 USDT = 订单金额 ÷ 汇率 + 订单唯一尾数（0.000100～0.000899）。尾数用来区分同一时间的不同订单，<strong>少转一分钱都匹配不上</strong>。系统通过 TronGrid 查询该地址入账，金额完全一致才自动发货；前台「查单」页也有手动检测入口。</p>
-<div class="help-note">没配 cron 的话，买家付款后可在查单页点检测按钮触发；但建议务必配置定时任务，否则体验很差。USDT 只认 TRC20 网络，转错链无法到账。</div>
+<p>买家需按页面显示的<strong>精确金额</strong>转账：应付 USDT = 订单金额 ÷ 汇率 + 订单唯一尾数（0.000100～0.000899）。尾数用来区分同一时间的不同订单，<strong>少转一分钱都匹配不上</strong>。TRC20 通过 TronGrid、ERC20 通过 Etherscan V2 查询该地址入账，金额完全一致才自动发货；前台「查单」页也有手动检测入口。</p>
+<div class="help-note">没配 cron 的话，买家付款后可在查单页点检测按钮触发；但建议务必配置定时任务，否则体验很差。务必让买家<strong>按页面显示的网络转账</strong>：TRC20 地址只收波场 USDT，ERC20 地址只收以太坊 USDT，转错链无法到账且不可找回。ERC20 若检测不到，先确认 API Key 有效、账户有免费额度。</div>
 
 <h3 id="p-paypal">⑥ PayPal REST（Client ID / Secret）· 自动发货</h3>
 <p><span class="help-tag auto">自动发货</span> 使用 Orders v2，需要 <strong>Business（商家）类型</strong>账户；个人账户通常无权限创建可用的 REST 应用。</p>

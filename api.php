@@ -60,8 +60,8 @@ if ($act === 'pay') {
         $amount = usdt_order_amount($order, $ch);
         if ($amount <= 0) fail('USDT汇率未配置');
         q('UPDATE ' . T('order') . ' SET paycode=?,pay_amount=?,pay_addr=? WHERE id=?', [$code, $amount, $addr, $order['id']]);
-        json_out(['ok'=>true, 'mode'=>'usdt', 'address'=>$addr, 'network'=>($ch['network'] ?: 'TRC20'),
-                  'amount'=>number_format($amount, 6, '.', ''), 'contract'=>USDT_CONTRACT]);
+        json_out(['ok'=>true, 'mode'=>'usdt', 'address'=>$addr, 'network'=>usdt_network($ch),
+                  'amount'=>number_format($amount, 6, '.', ''), 'contract'=>usdt_contract($ch)]);
     }
 
     if ($mode === 'paypal') {

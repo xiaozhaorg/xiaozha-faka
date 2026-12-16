@@ -16,7 +16,7 @@
   |---|---|---|
   | `epay` 易支付 | 聚合支付，MD5 签名，支持支付宝/微信等 | 需易支付商户 |
   | `qrcode` 收款码 | 上传支付宝/微信收款码，买家付款后后台人工核单发货 | 无门槛 |
-  | `usdt` USDT | TRC20 链上转账，TronGrid 检测到账自动发货，含 cron 兜底 | 无门槛 |
+  | `usdt` USDT | TRC20（TronGrid）/ ERC20（Etherscan V2）链上到账自动发货，含 cron 兜底 | 无门槛，ERC20 需 Etherscan API Key |
   | `paypal` PayPal REST | Orders v2 + Client ID/Secret，OAuth2 自动发货 | 需 PayPal 开发者账号 |
   | `paypal_classic` PayPal 经典 | NVP/SOAP Express Checkout + API用户名/密码/签名，自动发货 | 个人账户可用（老接口，官方仅兼容维护） |
   | `alipay` 支付宝当面付 | 官方预下单 + RSA2 签名 + 回调验签自动发货 | 需支付宝当面付签约 |

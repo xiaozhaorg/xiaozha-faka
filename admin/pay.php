@@ -14,7 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pid = trim($_POST['pid'] ?? '');
         $key = trim($_POST['key'] ?? '');
         $address = trim($_POST['address'] ?? '');
-        $network = trim($_POST['network'] ?? 'TRC20');
+        $network = strtoupper(trim($_POST['network'] ?? 'TRC20'));
+        if (!in_array($network, ['TRC20','ERC20'], true)) $network = 'TRC20';
         $rate = (float)($_POST['rate'] ?? 0);
         $clientId = trim($_POST['client_id'] ?? '');
         $clientSecret = trim($_POST['client_secret'] ?? '');
@@ -29,6 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($mode === 'epay' && ($apiurl === '' || $pid === '' || $key === '')) fail('易支付需填写 API 地址/PID/KEY');
         if ($mode === 'usdt' && $address === '') fail('USDT 需填写收款地址');
         if ($mode === 'usdt' && $rate <= 0) fail('USDT 需填写汇率');
+        if ($mode === 'usdt' && $network === 'ERC20' && !preg_match('/^0x[0-9a-fA-F]{40}$/', $address)) fail('ERC20 收款地址需为 0x 开头的 42 位以太坊地址');
+        if ($mode === 'usdt' && $network === 'TRC20' && !preg_match('/^T[1-9A-HJ-NP-Za-km-z]{33}$/', $address)) fail('TRC20 收款地址需为 T 开头的 34 位波场地址');
         if ($mode === 'paypal' && ($clientId === '' || $clientSecret === '')) fail('PayPal 需填写 Client ID/Secret');
         if ($mode === 'paypal' && $rate <= 0) fail('PayPal 需填写汇率');
         if ($mode === 'paypal_classic' && $rate <= 0) fail('PayPal 经典接口需填写汇率');
@@ -64,6 +67,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ];
             if ($ec['api_user'] === '' || $ec['api_pass'] === '' || $ec['api_sig'] === '') fail('PayPal 经典接口需填写 API用户名/密码/签名');
             $extra = json_encode($ec, JSON_UNESCAPED_UNICODE);
+        } elseif ($mode === 'usdt' && $network === 'ERC20') {
+            $ec = ['eth_apikey' => trim($_POST['e_eth_apikey'] ?? '')];
+            if ($ec['eth_apikey'] === '') fail('ERC20 需填写 Etherscan API Key');
+            $extra = json_encode($ec, JSON_UNESCAPED_UNICODE);
         }
 
         $fields = 'name=?,code=?,mode=?,apiurl=?,pid=?,`key`=?,types=?,address=?,network=?,rate=?,client_id=?,client_secret=?,sandbox=?,extra=?,sort=?,status=?';
@@ -80,7 +87,7 @@ $allTypes = ['epay'=>'易支付','alipay'=>'支付宝','wxpay'=>'微信支付','
 include __DIR__ . '/header.php';
 ?>
 <div class="page-title"><h1>支付接口</h1><button class="primary-btn sm" id="addBtn">+ 新增渠道</button></div>
-<div class="tip-box"><strong>接入说明</strong><p><b>支付宝官方当面付 / 微信官方 Native</b>：需企业或个体工商户资质签约后填入密钥，平台回调自动发货（推荐）。回调地址分别为 <code><?= h(site_url()) ?>/notify_alipay.php</code> 和 <code><?= h(site_url()) ?>/notify_wxpay.php</code>。其余模式：<b>易支付（聚合）</b>填 API/PID/KEY；<b>收款码（人工核单）</b>上传二维码，买家扫码后你手动确认发货；<b>USDT（原生 TRC20）</b>链上到账自动发货；<b>PayPal（原生）</b>官方 Checkout。未签官方接口前可用收款码过渡。</p></div>
+<div class="tip-box"><strong>接入说明</strong><p><b>支付宝官方当面付 / 微信官方 Native</b>：需企业或个体工商户资质签约后填入密钥，平台回调自动发货（推荐）。回调地址分别为 <code><?= h(site_url()) ?>/notify_alipay.php</code> 和 <code><?= h(site_url()) ?>/notify_wxpay.php</code>。其余模式：<b>易支付（聚合）</b>填 API/PID/KEY；<b>收款码（人工核单）</b>上传二维码，买家扫码后你手动确认发货；<b>USDT（原生 TRC20 / ERC20）</b>链上到账自动发货；<b>PayPal（原生）</b>官方 Checkout。未签官方接口前可用收款码过渡。</p></div>
 <div class="panel"><div class="table-wrap"><table>
 <thead><tr><th>ID</th><th>渠道名称</th><th>代码</th><th>模式</th><th>支持方式</th><th>状态</th><th>操作</th></tr></thead>
 <tbody>
@@ -89,7 +96,7 @@ include __DIR__ . '/header.php';
 <?php
 $mode = $c['mode'] ?: 'epay';
 $modeName = ['epay'=>'易支付','qrcode'=>'收款码','usdt'=>'USDT','paypal'=>'PayPal REST','paypal_classic'=>'PayPal 经典','alipay'=>'支付宝官方','wxpay'=>'微信官方'][$mode] ?? $mode;
-if ($mode === 'usdt') $detail = 'USDT(' . ($c['network'] ?: 'TRC20') . ') 汇率1:' . $c['rate'];
+if ($mode === 'usdt') { $ne = json_decode($c['extra'] ?? '', true); $net = strtoupper($c['network'] ?: 'TRC20'); $detail = 'USDT(' . $net . ') 汇率1:' . $c['rate'] . ($net === 'ERC20' ? ' APIKey:' . ((is_array($ne) && !empty($ne['eth_apikey'])) ? '已配' : '未配') : ''); }
 elseif ($mode === 'paypal') $detail = 'PayPal REST(' . ($c['sandbox'] ? '沙箱' : '生产') . ') 汇率1:' . $c['rate'];
 elseif ($mode === 'paypal_classic') { $e = json_decode($c['extra'] ?? '', true); $detail = 'PayPal 经典(' . ($c['sandbox'] ? '沙箱' : '生产') . ') 用户:' . ($e['api_user'] ?? '-') . ' 汇率1:' . $c['rate']; }
 elseif ($mode === 'alipay') { $e = json_decode($c['extra'] ?? '', true); $detail = '当面付 AppID:' . ($e['app_id'] ?? '-') . (!empty($e['sandbox']) ? '（沙箱）' : ''); }
@@ -111,7 +118,7 @@ else { $ct = array_filter(array_map('trim', explode(',', $c['types'] ?: 'alipay'
 <input type="hidden" name="act" value="save"><input type="hidden" name="id" id="f_id">
 <div class="form-row"><div class="field"><label>渠道名称</label><input type="text" name="name" id="f_name" placeholder="主支付账号" required></div>
 <div class="field"><label>渠道代码（标识）</label><input type="text" name="code" id="f_code" placeholder="epay1" required></div></div>
-<div class="field"><label>支付模式</label><select name="mode" id="f_mode"><option value="alipay">支付宝官方（当面付·自动发货）</option><option value="wxpay">微信官方（Native·自动发货）</option><option value="epay">易支付（聚合平台）</option><option value="qrcode">收款码（人工核单）</option><option value="usdt">USDT（原生 TRC20）</option><option value="paypal">PayPal REST（Client ID/Secret）</option><option value="paypal_classic">PayPal 经典（API用户名/密码/签名）</option></select></div>
+<div class="field"><label>支付模式</label><select name="mode" id="f_mode"><option value="alipay">支付宝官方（当面付·自动发货）</option><option value="wxpay">微信官方（Native·自动发货）</option><option value="epay">易支付（聚合平台）</option><option value="qrcode">收款码（人工核单）</option><option value="usdt">USDT（原生 TRC20 / ERC20）</option><option value="paypal">PayPal REST（Client ID/Secret）</option><option value="paypal_classic">PayPal 经典（API用户名/密码/签名）</option></select></div>
 
 <div class="mode-box" data-mode="alipay" hidden>
 <div class="form-row"><div class="field"><label>AppID</label><input type="text" name="e_app_id" id="e_app_id" placeholder="支付宝应用 AppID"></div>
@@ -157,10 +164,12 @@ else { $ct = array_filter(array_map('trim', explode(',', $c['types'] ?: 'alipay'
 </div>
 
 <div class="mode-box" data-mode="usdt" hidden>
-<div class="field"><label>USDT 收款地址（TRC20）</label><input type="text" name="address" id="f_address" placeholder="T开头的TRC20地址"></div>
-<div class="form-row"><div class="field"><label>网络</label><input type="text" name="network" id="f_network" value="TRC20"></div>
+<div class="form-row"><div class="field"><label>网络</label><select name="network" id="f_network"><option value="TRC20">TRC20（波场 · 手续费低，推荐）</option><option value="ERC20">ERC20（以太坊 · 需 Etherscan API Key）</option></select></div>
 <div class="field"><label>汇率（1 USDT = ? 元）</label><input type="number" step="0.0001" name="rate" id="f_rate_usdt" placeholder="7.2000"></div></div>
-<p class="tip-box">买家按「订单金额÷汇率 + 唯一尾数」精确转账，系统用 TronGrid 检测该地址的 USDT 入账并自动发货。</p>
+<div class="field"><label>USDT 收款地址 <span id="addrNetTip">(TRC20)</span></label><input type="text" name="address" id="f_address" placeholder="T开头的TRC20地址"></div>
+<div class="field" id="ethKeyField" hidden><label>Etherscan API Key</label><input type="text" name="e_eth_apikey" id="e_eth_apikey" placeholder="在 etherscan.io 注册后于 My API Keys 获取">
+<small>ERC20 到账检测走 Etherscan V2 接口，必须填写有效 API Key。免费账号即可。</small></div>
+<p class="tip-box">买家按「订单金额÷汇率 + 唯一尾数」精确转账。TRC20 用 TronGrid、ERC20 用 Etherscan 检测入账，金额完全一致才自动发货。两条网络的地址不通用，转错链无法到账。</p>
 </div>
 
 <div class="mode-box" data-mode="paypal" hidden>
@@ -192,8 +201,12 @@ modeSel.addEventListener('change',switchMode);
 var typeBoxes=function(){return form.querySelectorAll('input[name="types[]"]');};
 var setTypes=function(str){var arr=(str||'alipay').split(',').map(function(s){return s.trim();});typeBoxes().forEach(function(b){b.checked=arr.indexOf(b.value)>=0;});};
 var setVal=function(id,v){var el=document.getElementById(id);if(el)el.value=(v==null?'':v);};
-var clearOfficial=function(){['e_app_id','e_sandbox','e_private_key','e_public_key','e_mchid','e_appid','e_serial_no','e_api_v3_key','e_wx_private_key','e_wx_public_key','e_pp_user','e_pp_pass','e_pp_sig','f_client_id','f_client_secret'].forEach(function(id){setVal(id,'');});setVal('e_sandbox','0');setVal('f_sandbox_ppc','1');};
-document.getElementById('addBtn').onclick=function(){form.reset();setVal('f_id','');setVal('f_mode','alipay');setVal('f_network','TRC20');setTypes('epay,alipay,wxpay');setVal('f_qr_apiurl','');setVal('f_qr_address','');document.getElementById('qrPreview').innerHTML='';clearOfficial();switchMode();document.getElementById('modalTitle').textContent='新增支付渠道';modal.hidden=false;};
+var syncNet=function(){var net=document.getElementById('f_network').value;document.getElementById('addrNetTip').textContent='('+net+')';
+  document.getElementById('f_address').placeholder=net==='ERC20'?'0x 开头的以太坊地址':'T开头的TRC20地址';
+  var kf=document.getElementById('ethKeyField');kf.hidden=net!=='ERC20';document.getElementById('e_eth_apikey').disabled=net!=='ERC20';};
+document.getElementById('f_network').addEventListener('change',syncNet);
+var clearOfficial=function(){['e_app_id','e_sandbox','e_private_key','e_public_key','e_mchid','e_appid','e_serial_no','e_api_v3_key','e_wx_private_key','e_wx_public_key','e_pp_user','e_pp_pass','e_pp_sig','f_client_id','f_client_secret','e_eth_apikey'].forEach(function(id){setVal(id,'');});setVal('e_sandbox','0');setVal('f_sandbox_ppc','1');};
+document.getElementById('addBtn').onclick=function(){form.reset();setVal('f_id','');setVal('f_mode','alipay');setVal('f_network','TRC20');syncNet();setTypes('epay,alipay,wxpay');setVal('f_qr_apiurl','');setVal('f_qr_address','');document.getElementById('qrPreview').innerHTML='';clearOfficial();switchMode();document.getElementById('modalTitle').textContent='新增支付渠道';modal.hidden=false;};
 document.getElementById('cancelBtn').onclick=function(){modal.hidden=true;};
 document.querySelectorAll('.edit').forEach(function(b){b.onclick=function(){var o=JSON.parse(b.dataset.o);
   ['id','name','code','mode','apiurl','pid','key','address','network','sandbox','sort','status'].forEach(function(k){setVal('f_'+k,o[k]);});
@@ -204,9 +217,11 @@ document.querySelectorAll('.edit').forEach(function(b){b.onclick=function(){var 
   var sb=String(o.sandbox||'0');setVal('f_sandbox_ppc',sb);
   clearOfficial();
   if(mode==='paypal'){setVal('f_client_id',o.client_id||'');setVal('f_client_secret',o.client_secret||'');}
-  if((mode==='alipay'||mode==='wxpay'||mode==='paypal_classic')&&o.extra){var e=JSON.parse(o.extra);
+  if(mode==='usdt'){setVal('f_network',o.network||'TRC20');syncNet();}
+  if((mode==='alipay'||mode==='wxpay'||mode==='paypal_classic'||mode==='usdt')&&o.extra){var e=JSON.parse(o.extra);
     if(mode==='alipay'){setVal('e_app_id',e.app_id||'');setVal('e_private_key',e.private_key||'');setVal('e_public_key',e.public_key||'');setVal('e_sandbox',e.sandbox||'0');}
     else if(mode==='paypal_classic'){setVal('e_pp_user',e.api_user||'');setVal('e_pp_pass',e.api_pass||'');setVal('e_pp_sig',e.api_sig||'');}
+    else if(mode==='usdt'){setVal('e_eth_apikey',e.eth_apikey||'');}
     else{setVal('e_mchid',e.mchid||'');setVal('e_appid',e.appid||'');setVal('e_serial_no',e.serial_no||'');setVal('e_api_v3_key',e.api_v3_key||'');setVal('e_wx_private_key',e.private_key||'');setVal('e_wx_public_key',e.public_key||'');}
   }
   setTypes(o.types);switchMode();document.getElementById('modalTitle').textContent='编辑支付渠道';modal.hidden=false;};});
