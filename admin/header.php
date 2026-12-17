@@ -8,6 +8,7 @@ $menu = [
   'order' => ['订单管理','order.php','▤'],
   'pay' => ['支付接口','pay.php','◈'],
   'settings' => ['网站设置','settings.php','⚙'],
+  'account' => ['账号设置','account.php','◉'],
   'help' => ['帮助中心','help.php','?'],
 ];
 ?>
