@@ -54,7 +54,7 @@ function build_pay_url($ch, $order, $type) {
         'pid' => $ch['pid'],
         'type' => $type,
         'notify_url' => site_url() . '/notify.php',
-        'return_url' => site_url() . '/order.php?orderno=' . urlencode($order['orderno']),
+        'return_url' => site_url() . '/return.php?orderno=' . urlencode($order['orderno']),
         'out_trade_no' => $order['orderno'],
         'name' => $order['pname'],
         'money' => number_format((float)$order['money'], 2, '.', ''),
