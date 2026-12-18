@@ -9,7 +9,7 @@
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=20261216c">
 <link rel="apple-touch-icon" href="/favicon.ico?v=20261216c">
 <script>try{var t=localStorage.getItem('faka_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-<link rel="stylesheet" href="/assets/style.css?v=20261216g">
+<link rel="stylesheet" href="/assets/style.css?v=20261218a">
 </head>
 <body>
 <header class="site-header">

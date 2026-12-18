@@ -34,6 +34,12 @@ if ($act === 'create') {
     ok(['orderno' => $orderno, 'money' => $money, 'channels' => $channels, 'typeNames' => ['epay'=>'易支付','alipay'=>'支付宝','wxpay'=>'微信支付','usdt'=>'USDT','paypal'=>'PayPal','qqpay'=>'QQ钱包','tenpay'=>'财付通','bank'=>'银行卡']]);
 }
 
+if ($act === 'channels') {
+    $channels = enabled_channels();
+    foreach ($channels as &$c) { $c['mode'] = channel_mode($c); $c['types'] = implode(',', channel_types($c)); }
+    ok(['channels' => $channels, 'typeNames' => ['epay'=>'易支付','alipay'=>'支付宝','wxpay'=>'微信支付','usdt'=>'USDT','paypal'=>'PayPal','paypal_classic'=>'PayPal','qqpay'=>'QQ钱包','tenpay'=>'财付通','bank'=>'银行卡']]);
+}
+
 if ($act === 'pay') {
     $orderno = trim($_GET['orderno'] ?? '');
     $code = trim($_GET['code'] ?? '');

@@ -108,8 +108,51 @@ code{background:var(--codebg);padding:2px 6px;border-radius:5px;font-size:13px;c
 .foot-copy{margin-top:10px;color:var(--foot)}
 .theme-toggle.login-theme{position:fixed;top:16px;right:16px;background:#fff;border-color:rgba(255,255,255,.4);color:#6d5efc}
 [data-theme="dark"] .login-page{background:linear-gradient(135deg,#211d3d,#332150 55%,#42245e)}
+.ghost-btn{padding:10px 20px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--txt2);font-size:14px;cursor:pointer}
+.ghost-btn.sm{padding:7px 14px;font-size:13px}
+.pay-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.pay-modal[hidden]{display:none}
+.pm-backdrop{position:absolute;inset:0;background:rgba(20,22,35,.5);backdrop-filter:blur(3px)}
+.pm-dialog{position:relative;width:min(760px,100%);max-height:88vh;overflow:auto;background:var(--card);border-radius:16px;box-shadow:0 24px 70px rgba(20,25,60,.25)}
+.pm-head{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line)}
+.pm-head h3{font-size:18px;font-weight:700}
+.pm-close{border:0;background:var(--mutbg);color:var(--txt2);width:30px;height:30px;border-radius:8px;font-size:20px;line-height:1;cursor:pointer}
+.pm-body{padding:24px}
+.pm-loading{padding:40px;text-align:center;color:var(--mut)}
+.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.pm-sec-title{font-size:14px;font-weight:700;color:var(--txt2);margin-bottom:14px}
+.pm-methods{display:flex;flex-direction:column;gap:10px}
+.pm-method{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--txt);text-align:left;font-size:15px;cursor:pointer}
+.pm-method:hover{border-color:var(--pborder2);background:var(--soft2)}
+.pm-method.on{border-color:var(--p);background:var(--soft);box-shadow:0 0 0 2px var(--pborder3)}
+.pm-icon{flex:none;width:34px;height:34px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px}
+.pm-icon.ali{background:#1677ff}.pm-icon.wx{background:#07c160}.pm-icon.usdt{background:#26a17b}.pm-icon.pp{background:#003087}.pm-icon.ep{background:linear-gradient(135deg,#6d5efc,#8b5cf6)}
+.pm-mname{flex:1;font-weight:600}
+.pm-mname em{font-style:normal;font-size:11px;font-weight:600;color:var(--p);background:var(--soft);padding:2px 7px;border-radius:8px;margin-left:4px}
+.pm-arrow{color:var(--mut);font-size:20px}
+.pm-order-title{font-size:16px;font-weight:700;margin-bottom:18px}
+.pm-field{margin-bottom:14px}
+.pm-field label{display:block;font-size:13px;color:var(--txt2);margin-bottom:7px;font-weight:600}
+.pm-field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:var(--card);color:var(--txt)}
+.pm-field input:focus{border-color:var(--p)}
+.pm-bill{border-top:1px dashed var(--line);padding-top:14px;margin-top:16px}
+.pm-bill-row{display:flex;justify-content:space-between;font-size:14px;color:var(--txt2);margin-bottom:8px}
+.pm-bill-row.pm-total{align-items:baseline;margin-top:12px;color:var(--txt);font-weight:700}
+.pm-total strong{color:var(--err);font-size:22px}
+.pm-actions{display:flex;gap:10px;margin-top:20px}
+.pm-actions button{flex:1}
+.pm-pay{text-align:center}
+.pm-pay h3{font-size:17px;margin-bottom:12px}
+.pm-pay-amt{font-size:15px;color:var(--txt2);margin-bottom:16px}
+.pm-pay-amt strong{color:var(--err);font-size:22px}
+.pm-addr-label{font-size:13px;color:var(--txt2);margin:14px 0 8px}
+.pm-addr{word-break:break-all;padding:12px;background:var(--soft2);border:1px solid var(--pborder3);border-radius:9px;font-family:monospace;font-size:13px;color:var(--codefg)}
+.pm-copy-row{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.pm-qr-wrap{display:inline-block;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px;margin:6px 0}
+.pm-qr-wrap canvas,.pm-qr-wrap img{display:block;width:200px!important;height:200px!important}
 @media(max-width:640px){
  .header-inner{height:56px}.brand-text{display:none}.nav-link{padding:6px 8px;font-size:13px}.theme-toggle{width:30px;height:30px}
  .search{margin-left:0;width:100%;margin-top:8px}.search input{flex:1;width:auto}
  .catbar{flex-direction:column;align-items:stretch}.goods-grid{grid-template-columns:1fr}
+ .pm-grid{grid-template-columns:1fr;gap:20px}.pm-dialog{max-height:92vh}.pm-body{padding:18px}
 }
